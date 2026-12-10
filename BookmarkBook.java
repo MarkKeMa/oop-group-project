@@ -97,4 +97,115 @@ public class BookmarkBook {
         Collections.sort(cats, String.CASE_INSENSITIVE_ORDER);
         return cats;
     }
+
+    public List<String> getCollectionNames() {
+        List<String> names = new ArrayList<String>();
+        for (BookmarkCollection col : collections) {
+            names.add(col.getName());
+        }
+        return names;
+    }
+
+    public List<Bookmark> queryBookmarks(String collectionName, String search,
+                                         String category, boolean recentFirst) {
+        List<Bookmark> source = new ArrayList<Bookmark>();
+        if (collectionName == null || collectionName.equals("All Bookmarks")) {
+            source.addAll(bookmarks);
+        } else {
+            BookmarkCollection col = findCollection(collectionName);
+            if (col != null) {
+                for (Integer id : col.getBookmarkIds()) {
+                    Bookmark b = getBookmarkById(id);
+                    if (b != null) {
+                        source.add(b);
+                    }
+                }
+            }
+        }
+
+        String q = search == null ? "" : search.trim().toLowerCase();
+        boolean useCat = category != null && !category.isEmpty() && !category.equals("All");
+        List<Bookmark> result = new ArrayList<Bookmark>();
+        for (Bookmark b : source) {
+            boolean okName = q.isEmpty() || b.getName().toLowerCase().contains(q);
+            boolean okCat = !useCat || b.getCategory().equals(category);
+            if (okName && okCat) {
+                result.add(b);
+            }
+        }
+
+        if (recentFirst) {
+            Collections.sort(result, new Comparator<Bookmark>() {
+                @Override
+                public int compare(Bookmark a, Bookmark b) {
+                    return Long.compare(b.getLastModified(), a.getLastModified());
+                }
+            });
+        }
+        return result;
+    }
+
+    public boolean createCollection(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            return false;
+        }
+        String trimmed = name.trim();
+        if (trimmed.equalsIgnoreCase("All Bookmarks")) {
+            return false;
+        }
+        for (BookmarkCollection col : collections) {
+            if (col.getName().equalsIgnoreCase(trimmed)) {
+                return false;
+            }
+        }
+        collections.add(new BookmarkCollection(trimmed));
+        store.saveAll(bookmarks, collections);
+        return true;
+    }
+
+    public boolean deleteCollection(String name) {
+        BookmarkCollection col = findCollection(name);
+        if (col == null) {
+            return false;
+        }
+        collections.remove(col);
+        store.saveAll(bookmarks, collections);
+        return true;
+    }
+
+    public boolean addBookmarkToCollection(String collectionName, int bookmarkId) {
+        BookmarkCollection col = findCollection(collectionName);
+        if (col == null || getBookmarkById(bookmarkId) == null) {
+            return false;
+        }
+        if (col.addBookmarkId(bookmarkId)) {
+            store.saveAll(bookmarks, collections);
+            return true;
+        }
+        return false;
+    }
+
+    public boolean removeBookmarkFromCollection(String collectionName, int bookmarkId) {
+        BookmarkCollection col = findCollection(collectionName);
+        if (col == null) {
+            return false;
+        }
+        if (col.removeBookmarkId(bookmarkId)) {
+            store.saveAll(bookmarks, collections);
+            return true;
+        }
+        return false;
+    }
+
+    public BookmarkCollection findCollection(String name) {
+        if (name == null) {
+            return null;
+        }
+        for (BookmarkCollection col : collections) {
+            if (col.getName().equals(name)) {
+                return col;
+            }
+        }
+        return null;
+    }
 }
