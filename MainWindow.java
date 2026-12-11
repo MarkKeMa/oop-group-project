@@ -232,7 +232,91 @@ public class MainWindow extends JFrame {
     }
 
     private JPanel buildDetailPanel() {
-        return new JPanel(new BorderLayout());
+        JPanel panel = new JPanel(new BorderLayout(8, 8));
+        JPanel form = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 8, 5, 8);
+        gbc.anchor = GridBagConstraints.NORTHWEST;
+
+        txtName = new JTextField(28);
+        txtCategory = new JTextField(28);
+        txtUrl = new JTextField(28);
+        txtNotes = new JTextArea(6, 28);
+        txtNotes.setLineWrap(true);
+        txtNotes.setWrapStyleWord(true);
+        txtUser = new JTextField(28);
+        txtPass = new JTextField(28);
+        lblModified = new JLabel("-");
+
+        String[] labels = {"Name (*):", "Category (*):", "URL:", "Notes:", "Test Username:", "Test Password:", "Last Modified:"};
+        JComponent[] inputs = {txtName, txtCategory, txtUrl, new JScrollPane(txtNotes), txtUser, txtPass, lblModified};
+        for (int i = 0; i < labels.length; i++) {
+            gbc.gridx = 0;
+            gbc.gridy = i;
+            gbc.fill = GridBagConstraints.NONE;
+            gbc.weightx = 0.0;
+            gbc.weighty = 0.0;
+            form.add(new JLabel(labels[i]), gbc);
+
+            gbc.gridx = 1;
+            gbc.weightx = 1.0;
+            gbc.fill = i == 3 ? GridBagConstraints.BOTH : GridBagConstraints.HORIZONTAL;
+            gbc.weighty = i == 3 ? 1.0 : 0.0;
+            form.add(inputs[i], gbc);
+        }
+        panel.add(form, BorderLayout.CENTER);
+
+        viewButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JButton btnBack = new JButton("Back");
+        JButton btnEdit = new JButton("Edit");
+        JButton btnDelete = new JButton("Delete");
+        viewButtons.add(btnBack);
+        viewButtons.add(btnEdit);
+        viewButtons.add(btnDelete);
+
+        editButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JButton btnSave = new JButton("Save");
+        JButton btnCancel = new JButton("Cancel");
+        editButtons.add(btnSave);
+        editButtons.add(btnCancel);
+
+        JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        south.add(viewButtons);
+        south.add(editButtons);
+        panel.add(south, BorderLayout.SOUTH);
+
+        btnBack.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                backToList();
+            }
+        });
+        btnEdit.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                startEdit();
+            }
+        });
+        btnDelete.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                deleteCurrentBookmark();
+            }
+        });
+        btnSave.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                saveBookmark();
+            }
+        });
+        btnCancel.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                cancelEdit();
+            }
+        });
+
+        return panel;
     }
 
     public void unlock(String password) {
@@ -293,9 +377,78 @@ public class MainWindow extends JFrame {
     }
 
     public void openAddForm() {
+        currentBookmark = null;
+        txtName.setText("");
+        txtCategory.setText("");
+        txtUrl.setText("");
+        txtNotes.setText("");
+        txtUser.setText("");
+        txtPass.setText("");
+        lblModified.setText("Not saved yet");
+        setFormEditable(true);
+        cards.show(container, "DETAIL");
     }
 
     public void openDetails(Bookmark b) {
+        currentBookmark = b;
+        txtName.setText(b.getName());
+        txtCategory.setText(b.getCategory());
+        txtUrl.setText(b.getUrl());
+        txtNotes.setText(b.getNotes());
+        txtUser.setText(b.getUsername());
+        txtPass.setText(b.getPassword());
+        lblModified.setText(b.getFormattedTime());
+        setFormEditable(false);
+        cards.show(container, "DETAIL");
+    }
+
+    public void startEdit() {
+        setFormEditable(true);
+    }
+
+    public void cancelEdit() {
+        if (currentBookmark == null) {
+            backToList();
+        } else {
+            openDetails(currentBookmark);
+        }
+    }
+
+    public void saveBookmark() {
+        String name = txtName.getText();
+        String cat = txtCategory.getText();
+        if (name.trim().isEmpty() || cat.trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Name and category are required.");
+            return;
+        }
+        if (currentBookmark == null) {
+            book.addBookmark(name, cat, txtUrl.getText(), txtNotes.getText(), txtUser.getText(), txtPass.getText());
+            backToList();
+        } else {
+            book.updateBookmark(currentBookmark.getId(), name, cat, txtUrl.getText(), txtNotes.getText(), txtUser.getText(), txtPass.getText());
+            openDetails(currentBookmark);
+        }
+    }
+
+    public void deleteCurrentBookmark() {
+        if (currentBookmark == null) {
+            return;
+        }
+        int ans = JOptionPane.showConfirmDialog(
+                this,
+                "Delete \"" + currentBookmark.getName() + "\" everywhere?",
+                "Confirm Delete",
+                JOptionPane.YES_NO_OPTION
+        );
+        if (ans == JOptionPane.YES_OPTION) {
+            book.deleteBookmark(currentBookmark.getId());
+            backToList();
+        }
+    }
+
+    public void backToList() {
+        refreshList();
+        cards.show(container, "LIST");
     }
 
     public void createCollection() {
@@ -377,6 +530,17 @@ public class MainWindow extends JFrame {
         }
         book.removeBookmarkFromCollection(col, picked.getId());
         refreshList();
+    }
+
+    private void setFormEditable(boolean editable) {
+        txtName.setEditable(editable);
+        txtCategory.setEditable(editable);
+        txtUrl.setEditable(editable);
+        txtNotes.setEditable(editable);
+        txtUser.setEditable(editable);
+        txtPass.setEditable(editable);
+        viewButtons.setVisible(!editable);
+        editButtons.setVisible(editable);
     }
 
     public static void main(String[] args) {
