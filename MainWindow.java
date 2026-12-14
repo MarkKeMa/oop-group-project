@@ -248,7 +248,7 @@ public class MainWindow extends JFrame {
         txtPass = new JTextField(28);
         lblModified = new JLabel("-");
 
-        String[] labels = {"Name (*):", "Category (*):", "URL:", "Notes:", "Test Username:", "Test Password:", "Last Modified:"};
+        String[] labels = {"Name (*):", "Category (*):", "URL:", "Notes:", "Username:", "Password:", "Last Modified:"};
         JComponent[] inputs = {txtName, txtCategory, txtUrl, new JScrollPane(txtNotes), txtUser, txtPass, lblModified};
         for (int i = 0; i < labels.length; i++) {
             gbc.gridx = 0;
